@@ -1,6 +1,6 @@
 """Check the agent's tool choice and answers on the sample handbook.
 
-Usage: python evaluate_agent.py   (needs the LLM settings in .env)
+Usage: python -m evaluation.agent_eval   (needs the LLM settings in .env)
 Sends only text from samples/handbook.pdf, using a separate index.
 """
 

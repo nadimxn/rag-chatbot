@@ -1,6 +1,6 @@
 """Measure retrieval hit rate.
 
-Usage: python evaluate.py questions.json
+Usage: python -m evaluation.retrieval questions.json
 questions.json: [{"question": "...", "source": "file.pdf", "page": 3}, ...]
 """
 

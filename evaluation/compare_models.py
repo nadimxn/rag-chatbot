@@ -1,6 +1,6 @@
 """Compare embedding models on Bangla and English questions over English passages.
 
-Usage: python benchmarks/compare_models.py MODEL [MODEL ...]
+Usage: python -m evaluation.compare_models MODEL [MODEL ...]
 A model that is not on disk yet is downloaded.
 """
 

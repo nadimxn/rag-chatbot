@@ -192,7 +192,11 @@ async function quoteAnswer(question) {
 
 let pdfjs;
 async function readPdf(data) {
-  pdfjs ??= await import(`${PDFJS}pdf.min.mjs`);
+  try {
+    pdfjs ??= await import(`${PDFJS}pdf.min.mjs`);
+  } catch {
+    throw new Error("The PDF reader could not be loaded. Check your connection and try again.");
+  }
   pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
   const pdf = await pdfjs.getDocument({ data }).promise;
   const pages = [];

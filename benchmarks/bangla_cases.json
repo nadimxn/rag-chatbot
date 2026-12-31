@@ -1,0 +1,30 @@
+{
+  "passages": [
+    "The university library opens at 8 am and closes at 10 pm from Monday to Friday.",
+    "Students must keep at least 80 percent attendance to sit for the final examination.",
+    "The tuition fee can be paid in three instalments during each semester.",
+    "Hostel residents must return before midnight and register any overnight guests.",
+    "Internship reports are due two weeks after the internship ends.",
+    "A lost student identity card can be replaced at the registrar office for a small fee.",
+    "Late assignment submissions lose ten percent of the marks for each day.",
+    "The campus health clinic offers free consultation to enrolled students.",
+    "Plagiarism in any assignment results in a zero mark and a disciplinary hearing.",
+    "Shuttle buses leave the main gate every thirty minutes until the evening.",
+    "Scholarship applications require a minimum grade point average of 3.5.",
+    "The cafeteria serves only halal food and is closed on public holidays."
+  ],
+  "questions": [
+    {"bn": "লাইব্রেরি কখন বন্ধ হয়?", "en": "When does the library close?", "answer": 0},
+    {"bn": "ফাইনাল পরীক্ষা দিতে কত শতাংশ উপস্থিতি লাগবে?", "en": "What attendance is needed for the final exam?", "answer": 1},
+    {"bn": "টিউশন ফি কি কিস্তিতে দেওয়া যায়?", "en": "Can I pay the tuition fee in instalments?", "answer": 2},
+    {"bn": "হোস্টেলে রাতে কখন ফিরতে হবে?", "en": "What time must I be back at the hostel?", "answer": 3},
+    {"bn": "ইন্টার্নশিপ রিপোর্ট কবে জমা দিতে হবে?", "en": "When is the internship report due?", "answer": 4},
+    {"bn": "আইডি কার্ড হারিয়ে গেলে কী করব?", "en": "What if I lose my ID card?", "answer": 5},
+    {"bn": "অ্যাসাইনমেন্ট দেরিতে জমা দিলে কী হয়?", "en": "What happens if I submit an assignment late?", "answer": 6},
+    {"bn": "অসুস্থ হলে কি বিনামূল্যে ডাক্তার দেখানো যায়?", "en": "Can I see a doctor for free?", "answer": 7},
+    {"bn": "নকল করলে কী শাস্তি?", "en": "What is the penalty for copying work?", "answer": 8},
+    {"bn": "শাটল বাস কতক্ষণ পর পর ছাড়ে?", "en": "How often do shuttle buses leave?", "answer": 9},
+    {"bn": "বৃত্তির জন্য কত সিজিপিএ দরকার?", "en": "What GPA is needed for a scholarship?", "answer": 10},
+    {"bn": "ছুটির দিনে কি ক্যান্টিন খোলা থাকে?", "en": "Is the canteen open on holidays?", "answer": 11}
+  ]
+}

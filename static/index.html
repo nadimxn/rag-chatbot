@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG chatbot</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+    input { flex: 1; padding: .5rem; }
+    #answer, #counts { white-space: pre-wrap; }
+    details { margin: .5rem 0; }
+  </style>
+</head>
+<body>
+  <h1>RAG chatbot</h1>
+  <form id="upload">
+    <input type="file" name="file" accept="application/pdf" required>
+    <button>Upload PDF</button>
+  </form>
+  <form id="ask">
+    <input id="question" placeholder="Ask about your documents" required maxlength="1000">
+    <button>Ask</button>
+  </form>
+  <form id="count">
+    <input id="phrase" placeholder="Count a word or phrase" required maxlength="100">
+    <button>Count</button>
+  </form>
+  <p id="status"></p>
+  <p id="counts"></p>
+  <p id="answer"></p>
+  <div id="sources"></div>
+  <script>
+    const $ = id => document.getElementById(id);
+
+    // Keeps visitors of a public demo apart; lasts until the tab is closed.
+    let sessionId = sessionStorage.getItem("sessionId");
+    if (!sessionId) {
+      sessionId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        b => b.toString(16).padStart(2, "0")).join("");
+      sessionStorage.setItem("sessionId", sessionId);
+    }
+
+    async function call(url, options) {
+      options.headers = { ...options.headers, "X-Session-Id": sessionId };
+      $("status").textContent = "Working...";
+      try {
+        const res = await fetch(url, options);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail);
+        $("status").textContent = "";
+        return data;
+      } catch (err) {
+        $("status").textContent = "Error: " + err.message;
+      }
+    }
+
+    $("upload").onsubmit = async e => {
+      e.preventDefault();
+      const data = await call("/upload", { method: "POST", body: new FormData(e.target) });
+      if (data) $("status").textContent = `Indexed ${data.file} (${data.chunks} chunks)`;
+    };
+
+    $("count").onsubmit = async e => {
+      e.preventDefault();
+      const phrase = $("phrase").value;
+      const data = await call("/count", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phrase })
+      });
+      if (!data) return;
+      const lines = data.files.map(f => {
+        const pages = f.pages.map(p => `page ${p.page}: ${p.count}`).join(", ");
+        return `${f.source}: "${phrase}" found ${f.total} time(s)` + (pages ? ` (${pages})` : "");
+      });
+      lines.push(...data.missing.map(name => `${name}: upload this PDF again to count it`));
+      $("counts").textContent = lines.join("\n") || "No documents are indexed yet.";
+    };
+
+    $("ask").onsubmit = async e => {
+      e.preventDefault();
+      const data = await call("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: $("question").value })
+      });
+      if (!data) return;
+      $("answer").textContent = data.answer;
+      $("sources").replaceChildren(...data.sources.map((s, i) => {
+        const box = document.createElement("details");
+        const title = document.createElement("summary");
+        title.textContent = `[${i + 1}] ${s.source}, page ${s.page} (score ${s.score})`;
+        box.append(title, s.text);
+        return box;
+      }));
+    };
+  </script>
+</body>
+</html>

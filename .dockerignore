@@ -5,3 +5,6 @@ data
 .env
 .claude
 .git
+.wrangler
+.dev.vars
+node_modules

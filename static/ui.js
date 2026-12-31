@@ -367,6 +367,7 @@ $("theme").onclick = () => {
   try { localStorage.setItem("theme", root.style.colorScheme); } catch { /* lasts for this visit */ }
 };
 
+if (backend.notice) $("notice").append(` ${backend.notice}`);
 $("settings").hidden = !backend.setKey;
 $("settings").onclick = () => $("keyDialog").showModal();
 $("cancelKey").onclick = () => $("keyDialog").close();

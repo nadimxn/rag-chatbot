@@ -7,7 +7,7 @@ ROOT = Path(__file__).parent.parent
 
 
 class BrowserVersionTest(unittest.TestCase):
-    """docs/ is the version without a server; only backend.js and worker.js may differ."""
+    """docs/ is the version without a server; only its backend.js, llm.js and worker.js are its own."""
 
     def test_interface_files_are_the_same(self):
         for name in ("index.html", "style.css", "ui.js"):
@@ -15,8 +15,8 @@ class BrowserVersionTest(unittest.TestCase):
             self.assertEqual(app, docs, f"copy static/{name} to docs/{name}")
 
     def test_agent_prompt_is_the_same(self):
-        backend = (ROOT / "docs" / "backend.js").read_text(encoding="utf-8")
-        self.assertIn(agent.SYSTEM_PROMPT, backend)
+        text = (ROOT / "docs" / "llm.js").read_text(encoding="utf-8")
+        self.assertIn(agent.SYSTEM_PROMPT, text)
 
 
 if __name__ == "__main__":

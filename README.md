@@ -5,8 +5,8 @@ Upload PDF files and ask questions about them in Bangla or English. Answers come
 **Try it:** https://nadimxn.github.io/rag-chatbot/
 
 That version (`docs/`) runs entirely in your browser, so it needs no server. It has the same interface and
-the same agent, with the smaller `multilingual-e5-small` model for search. Without an API key it quotes the
-document; with your own Groq key it writes answers and can use agent mode.
+the same agent, with the smaller `multilingual-e5-small` model for search. Without a language model it
+quotes the document. Written answers and agent mode need your own Groq key or the proxy described below.
 
 ## Features
 
@@ -76,10 +76,11 @@ The browser version was measured in the browser with the same questions and pass
 
 ```powershell
 uv run python -m unittest discover -s tests -t .
+node tests/proxy_test.mjs
 uv run python -m rag.monitoring
 ```
 
-The second command prints a summary of the agent request log.
+The last command prints a summary of the agent request log.
 
 ## Docker
 
@@ -90,6 +91,21 @@ docker run -p 7860:7860 -e LLM_BASE_URL -e LLM_MODEL -e LLM_API_KEY rag-chatbot
 
 The three `-e` options pass the settings from your shell into the container. Then open http://127.0.0.1:7860.
 
+## Written answers on the public page
+
+A web page cannot keep a key secret, so `proxy/` holds a small Cloudflare Worker that does. It chooses the model
+and the instructions itself, only accepts requests from the page, and allows each visitor 30 requests a day.
+If the limit is reached or the proxy fails, the page quotes the document instead.
+
+```powershell
+cd proxy
+npx.cmd wrangler login
+npx.cmd wrangler deploy
+npx.cmd wrangler secret put GROQ_API_KEY
+```
+
+Then put the address that `deploy` prints in `PROXY` in `docs/backend.js`.
+
 ## Project layout
 
 ```
@@ -98,6 +114,7 @@ serve.py          starts the server
 rag/              chunking, search, LLM calls, agent, counting, monitoring
 static/           web page
 docs/             the version that runs in the browser (GitHub Pages)
+proxy/            Cloudflare Worker that keeps the key for docs/ secret
 evaluation/       retrieval, agent and embedding model checks
 tests/            unit tests and smoke test
 samples/          demo PDF

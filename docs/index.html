@@ -63,7 +63,7 @@
           <button class="solid" id="send" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </div>
       </form>
-      <p class="quiet">Answers can contain mistakes. Check the cited pages.</p>
+      <p class="quiet" id="notice">Answers can contain mistakes. Check the cited pages.</p>
     </div>
   </main>
 
@@ -81,7 +81,7 @@
       <label>Groq API key
         <input class="field" id="key" type="password" autocomplete="off" placeholder="Paste your key">
       </label>
-      <p class="quiet">A key turns on written answers and agent mode. Your question, this chat and the matching passages are then sent to Groq. The key is kept in memory only and is gone when you reload the page.</p>
+      <p class="quiet">With your own key, answers use your Groq account. Your question, this chat and the matching passages are then sent to Groq. The key is kept in memory only and is gone when you reload the page.</p>
       <div class="end">
         <button class="outline" type="button" id="cancelKey">Cancel</button>
         <button class="solid">Save</button>

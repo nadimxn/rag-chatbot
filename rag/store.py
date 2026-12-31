@@ -106,3 +106,19 @@ def count_word(phrase: str, session: str = "") -> dict:
         }
     )
     return {"files": files, "missing": missing}
+
+
+def list_documents(session: str = "") -> list[dict]:
+    """Indexed PDFs with their page counts (None if it must be uploaded again)."""
+    documents, known = [], set()
+    for path in sorted((PAGES_DIR / session).glob("*.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        known.add(path.stem)
+        documents.append({"source": doc["source"], "pages": len(doc["pages"])})
+    stored = _collection(session).get(include=["metadatas"])
+    older = {
+        meta["source"]
+        for chunk_id, meta in zip(stored["ids"], stored["metadatas"])
+        if chunk_id.split("-")[0] not in known
+    }
+    return documents + [{"source": name, "pages": None} for name in sorted(older)]

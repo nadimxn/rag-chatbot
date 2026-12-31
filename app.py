@@ -40,6 +40,11 @@ def index():
     return FileResponse("static/index.html")
 
 
+@app.get("/documents")
+def documents(session: Session):
+    return {"documents": store.list_documents(session)}
+
+
 @app.post("/upload")
 def upload(file: UploadFile, session: Session):
     content = file.file.read(MAX_BYTES + 1)

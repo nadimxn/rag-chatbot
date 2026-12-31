@@ -76,13 +76,15 @@ function countPhrase(phrase) {
 
 const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 
-async function search(query, k = 4) {
+const nearest = (vector, k = 4) => documents.flatMap(d => d.chunks)
+  .map(({ source, page, text, vector: own }) => ({ source, page, text, score: dot(own, vector) }))
+  .sort((a, b) => b.score - a.score)
+  .slice(0, k)
+  .map(({ source, page, text }) => ({ source, page, text }));
+
+async function search(query) {
   const [vector] = await embed([query], "query");
-  return documents.flatMap(d => d.chunks)
-    .map(chunk => ({ chunk, score: dot(chunk.vector, vector) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, k)
-    .map(({ chunk: { source, page, text } }) => ({ source, page, text }));
+  return nearest(vector);
 }
 
 async function chat(messages, options = {}) {
@@ -170,21 +172,69 @@ async function writeAnswer(question) {
   return { answer: data.choices[0].message.content, sources, tokens: data.usage?.total_tokens };
 }
 
+// Questions about the document as a whole, in English, Bangla or Bangla in Latin letters.
+const OVERVIEW = [
+  /\b(summar(y|i[sz]e)|overview|main (topic|idea|point|subject)s?|key points?)\b/i,
+  /\bwhat('s| is| are| does)?\b.{0,20}\b(this|it|these|the (document|file|pdf|paper|assignment))\b.{0,25}\babout\s*\??\s*$/i,
+  /\b(eta|ota|eita|file|pdf|document|doc)\w*\b.{0,25}\b(ki|kee|kiser|kon)\b.{0,15}\b(s[oh]*mp[ou]rke|s[oh]*mporkito|niye|bi[sh]+oy\w*)/i,
+  /\b(mul|main) bi[sh]+oy|\bsh?[ao]ra(ng|m)sh?o|\bsh?[ao]ro?mormo/i,
+  /সারাংশ|সারমর্ম|সারসংক্ষেপ|মূল\s*(বিষ|কথা)/,
+  /(এটা|এটি|এইটা|ডকুমেন্ট|ফাইল|পিডিএফ).{0,25}(কী|কি|কোন).{0,15}(সম্পর্ক|বিষ|নি\u09af)/
+];
+
+const shorten = (text, limit) => text.length <= limit ? text : `${text.slice(0, text.lastIndexOf(" ", limit))} …`;
+
+// Whole sentences of a passage. Chunks can start or end in the middle of one, so
+// sentences are taken from the page and kept if the passage contains all of them.
+function sentencesOf(passage) {
+  const page = documents.find(d => d.source === passage.source).pages[passage.page - 1];
+  const whole = page.split(/\s+/).join(" ").split(/(?<=[.!?।])\s+/)
+    .filter(t => words(t).length > 3 && !/^\p{Ll}/u.test(t) && passage.text.includes(t));
+  return whole.length ? whole : [passage.text];
+}
+
+// The opening of the newest document and the sentences closest to its average meaning.
+async function overview() {
+  const { source, chunks } = documents.at(-1);
+  const center = chunks[0].vector.map((_, i) => chunks.reduce((sum, c) => sum + c.vector[i], 0) / chunks.length);
+  const central = chunks.slice(1).sort((a, b) => dot(b.vector, center) - dot(a.vector, center)).slice(0, 5);
+  const sources = [chunks[0], ...central].map(({ page, text }) => ({ source, page, text }));
+  const opening = shorten(chunks[0].text, 300);
+  const seen = new Set();
+  const sentences = sources.flatMap((s, i) => sentencesOf(s).map(text => ({ text, cite: i + 1 })))
+    .filter(({ text }) => !opening.includes(text) && !seen.has(text) && seen.add(text));
+  const vectors = await embed(sentences.map(s => s.text), "passage");
+  const key = sentences.map((s, i) => ({ ...s, score: dot(vectors[i], center) }))
+    .sort((a, b) => b.score - a.score).slice(0, 4)
+    .sort((a, b) => sources[a.cite - 1].page - sources[b.cite - 1].page);
+  const list = key.map(s => `- ${shorten(s.text, 260)} [${s.cite}]`).join("\n");
+  return {
+    answer: `**${source}** starts with:\n“${opening}” [1]${list && `\n\n**Key sentences**\n${list}`}`,
+    sources,
+    note: "These are quotes from your document. Add an API key in Settings for a written summary."
+  };
+}
+
 // Without a language model: quote the sentence that is closest to the question.
 async function quoteAnswer(question) {
-  if (/how many times?\b|কত\s*বার/i.test(question)) {
+  if (/how many times?\b|কত\s*বার|koto\s*bar\b/i.test(question)) {
     return { answer: "For an exact count, type the word in Word count in the sidebar.", sources: [] };
   }
-  const sources = await search(question);
-  const sentences = sources.slice(0, 3).flatMap((s, i) =>
-    s.text.split(/(?<=[.!?।])\s+/).filter(t => words(t).length > 2).map(text => ({ text, cite: i + 1 })));
-  if (!sentences.length) sentences.push({ text: sources[0].text, cite: 1 });
+  if (OVERVIEW.some(pattern => pattern.test(question.normalize("NFC")))) return overview();
   const [query] = await embed([question], "query");
+  const sources = nearest(query);
+  // Between two languages the scores of short sentences are unreliable and those of
+  // whole passages are not, so then only the best passage is quoted.
+  const bangla = text => /\p{Script=Bengali}/u.test(text);
+  const pool = bangla(question) === bangla(sources[0].text) ? 3 : 1;
+  const sentences = sources.slice(0, pool).flatMap((s, i) => sentencesOf(s).map(text => ({ text, cite: i + 1 })));
   const vectors = await embed(sentences.map(s => s.text), "passage");
-  let best = 0;
-  vectors.forEach((v, i) => { if (dot(v, query) > dot(vectors[best], query)) best = i; });
+  const scores = vectors.map(v => dot(v, query));
+  const best = scores.indexOf(Math.max(...scores));
+  const next = sentences[best + 1];   // often completes the answer
+  const quote = sentences[best].text + (next?.cite === sentences[best].cite ? ` ${next.text}` : "");
   return {
-    answer: `“${sentences[best].text}” [${sentences[best].cite}]`,
+    answer: `“${shorten(quote, 500)}” [${sentences[best].cite}]`,
     sources,
     note: "This is the closest quote in your document. Add an API key in Settings for written answers."
   };

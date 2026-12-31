@@ -6,7 +6,7 @@ Upload PDF files and ask questions about them in Bangla or English. Answers come
 
 That version (`docs/`) runs entirely in your browser, so it needs no server. It has the same interface and
 the same agent, with the smaller `multilingual-e5-small` model for search. Without an API key it quotes the
-closest sentence; with your own Groq key it writes answers and can use agent mode.
+document; with your own Groq key it writes answers and can use agent mode.
 
 ## Features
 

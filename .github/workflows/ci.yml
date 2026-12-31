@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -t .
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t rag-chatbot .
+      - name: Smoke test the running container
+        run: |
+          docker run -d --name app -p 7860:7860 rag-chatbot
+          curl -sSf --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:7860/ > /dev/null
+          session="X-Session-Id: 0123456789abcdef0123456789abcdef"
+          curl -sSf -H "$session" -F "file=@samples/handbook.pdf" http://127.0.0.1:7860/upload
+          curl -sSf -H "$session" -H "Content-Type: application/json" \
+            -d '{"question": "When does the library close?"}' http://127.0.0.1:7860/ask | grep -q '"page":1'
+          curl -sSf -H "$session" -H "Content-Type: application/json" \
+            -d '{"phrase": "internship"}' http://127.0.0.1:7860/count | grep -q '"total":2'
+      - name: Show container logs
+        if: failure()
+        run: docker logs app

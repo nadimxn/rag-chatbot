@@ -55,6 +55,12 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(out["steps"], [])
         self.assertIn("error", seen[1][0][-1]["content"])
 
+    def test_history_comes_before_the_question(self):
+        chat, seen = scripted(reply("ok"))
+        history = [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}]
+        agent.run("q", chat, None, None, history)
+        self.assertEqual([m["content"] for m in seen[0][0][1:]], ["a", "b", "q"])
+
     def test_loop_is_bounded(self):
         endless = reply(calls=[call("search_documents", '{"query": "x"}')])
         chat, seen = scripted(*[endless] * (agent.MAX_STEPS + 1))

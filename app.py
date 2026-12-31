@@ -1,22 +1,33 @@
+import mimetypes
 import os
 import re
 import time
-from typing import Annotated
+from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, UploadFile
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from rag import agent, counting, llm, monitoring, store
 
 load_dotenv()
+mimetypes.add_type("text/javascript", ".js")  # Windows may have another type registered
 app = FastAPI(title="RAG chatbot")
 MAX_BYTES = 20 * 1024 * 1024
 
 
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
+
+
+class Turn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
+class AgentQuestion(Question):
+    history: list[Turn] = Field(default=[], max_length=8)
 
 
 class Phrase(BaseModel):
@@ -35,14 +46,15 @@ def session_id(x_session_id: Annotated[str, Header()] = "") -> str:
 Session = Annotated[str, Depends(session_id)]
 
 
-@app.get("/")
-def index():
-    return FileResponse("static/index.html")
-
-
 @app.get("/documents")
 def documents(session: Session):
-    return {"documents": store.list_documents(session)}
+    return {"documents": store.list_documents(session), "llm": llm.configured()}
+
+
+@app.delete("/documents/{doc_id}")
+def remove_document(doc_id: Annotated[str, Path(pattern="^[0-9a-f]{16}$")], session: Session):
+    store.remove_document(doc_id, session)
+    return {"removed": doc_id}
 
 
 @app.post("/upload")
@@ -69,7 +81,7 @@ def ask(body: Question, session: Session):
 
 
 @app.post("/agent")
-def run_agent(body: Question, session: Session):
+def run_agent(body: AgentQuestion, session: Session):
     if not llm.configured():
         raise HTTPException(400, "Agent mode needs an LLM (see .env.example)")
     start = time.perf_counter()
@@ -79,6 +91,7 @@ def run_agent(body: Question, session: Session):
             llm.chat,
             lambda query: store.search(query, session=session),
             lambda phrase: store.count_word(phrase, session),
+            [turn.model_dump() for turn in body.history],
         )
     except Exception as error:
         monitoring.record(mode="agent", ok=False, latency_ms=round((time.perf_counter() - start) * 1000))
@@ -94,3 +107,7 @@ def count(body: Phrase, session: Session):
     if not counting.words(body.phrase):
         raise HTTPException(400, "Type at least one word")
     return store.count_word(body.phrase, session)
+
+
+# Last, so that the routes above win.
+app.mount("/", StaticFiles(directory="static", html=True))

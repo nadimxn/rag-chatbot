@@ -2,17 +2,18 @@
 
 Upload PDF files and ask questions about them in Bangla or English. Answers come with page citations.
 
-**Live demo:** https://nadimxn.github.io/rag-chatbot/
+**Try it:** https://nadimxn.github.io/rag-chatbot/
 
-The demo runs entirely in your browser (`docs/index.html`) with the smaller `multilingual-e5-small`
-model, so it needs no server. It offers search, citations and word counting, plus written answers if you
-paste your own Groq key. Agent mode and the larger model need the Python app below.
+That version (`docs/`) runs entirely in your browser, so it needs no server. It has the same interface and
+the same agent, with the smaller `multilingual-e5-small` model for search. Without an API key it quotes the
+closest sentence; with your own Groq key it writes answers and can use agent mode.
 
 ## Features
 
 * Semantic search with `multilingual-e5-large` embeddings and Chroma
 * Answers from any OpenAI compatible LLM API, with sources you can open
-* Tool calling agent, written without an agent framework and limited to 4 tool rounds
+* Tool calling agent that remembers the chat, written without an agent framework and limited to 4 tool rounds
+* Chat interface with a source viewer, light and dark themes, and a mobile layout
 * Exact word and phrase counting, which retrieval alone cannot do reliably
 * Request log for agent mode: latency, tokens and tools used, never the question or document text
 * Separate data for each visitor in public demo mode
@@ -46,11 +47,11 @@ Fill in `.env` to get written answers. Without it the app shows the matching pas
 
 Upload `samples/handbook.pdf`, a made up student handbook.
 
-| Box | Type this | Expected |
+| Where | Type this | Expected |
 |:-|:-|:-|
-| Ask | ফাইনাল পরীক্ষা দিতে কত শতাংশ উপস্থিতি লাগবে? | 80 percent, page 2 |
-| Ask | When should I submit my internship report? | two weeks after it ends, page 5 |
-| Count | internship | 2 times, page 5 |
+| Chat | ফাইনাল পরীক্ষা দিতে কত শতাংশ উপস্থিতি লাগবে? | 80 percent, page 2 |
+| Chat | When should I submit my internship report? | two weeks after it ends, page 5 |
+| Word count | internship | 2 times, page 5 |
 
 ## Evaluation
 
@@ -63,7 +64,10 @@ These are small hand written test sets. They compare choices and catch regressio
 |:-|:-|:-|:-|:-|
 | paraphrase-multilingual-MiniLM-L12-v2 | 0.22 GB | 9/12 | 11/12 | 12/12 |
 | paraphrase-multilingual-mpnet-base-v2 | 1.0 GB | 9/12 | 12/12 | 12/12 |
-| **multilingual-e5-large** (used) | 2.24 GB | 12/12 | 12/12 | 12/12 |
+| **multilingual-e5-large** (Python app) | 2.24 GB | 12/12 | 12/12 | 12/12 |
+| **multilingual-e5-small**, 8 bit (browser version) | 0.12 GB | 12/12 | 12/12 | 11/12 |
+
+The browser version was measured in the browser with the same questions and passages.
 
 **Agent**, 6 questions about the sample handbook with `openai/gpt-oss-20b` on Groq
 (`uv run python -m evaluation.agent_eval`): expected tool 6/6, expected value in the answer 6/6.
@@ -93,6 +97,7 @@ app.py            web API
 serve.py          starts the server
 rag/              chunking, search, LLM calls, agent, counting, monitoring
 static/           web page
+docs/             the version that runs in the browser (GitHub Pages)
 evaluation/       retrieval, agent and embedding model checks
 tests/            unit tests and smoke test
 samples/          demo PDF

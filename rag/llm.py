@@ -52,7 +52,7 @@ def answer(question: str, passages: list[dict]) -> str:
     if not passages:
         return "No documents are indexed yet. Upload a PDF first."
     if not configured():
-        return "No LLM is configured (see .env.example). The most relevant passages are listed below."
+        return "No LLM is configured (see .env.example). Open Sources for the most relevant passages."
     response = chat(
         [
             {"role": "system", "content": SYSTEM_PROMPT},

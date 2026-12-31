@@ -3,318 +3,95 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RAG chatbot</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, "Noto Sans Bengali", sans-serif; background: #f4f5fb; color: #1d2033; }
-    button, input { font: inherit; color: inherit; }
-    button { cursor: pointer; border: 0; border-radius: 10px; padding: .6rem 1rem; background: #4f46e5; color: #fff; }
-    button:hover { filter: brightness(1.1); }
-    button:disabled { opacity: .5; cursor: wait; }
-    input[type="text"] { width: 100%; padding: .7rem .9rem; border: 1px solid #d5d8e8; border-radius: 10px; background: #fff; }
-    input:focus, button:focus-visible, .drop:focus-within { outline: 3px solid #a5b4fc; outline-offset: 1px; }
-
-    header { padding: 1.2rem 1.5rem; background: linear-gradient(120deg, #4f46e5, #7c3aed 60%, #db2777); color: #fff; }
-    header h1 { margin: 0; font-size: 1.35rem; }
-    header p { margin: .2rem 0 0; opacity: .85; font-size: .9rem; }
-
-    main { display: grid; grid-template-columns: 320px 1fr; gap: 1rem; max-width: 1180px; margin: 0 auto; padding: 1rem; }
-    .card { background: #fff; border: 1px solid #e3e5f1; border-radius: 16px; padding: 1rem; }
-    .card h2 { margin: 0 0 .7rem; font-size: .95rem; }
-    aside { display: flex; flex-direction: column; gap: 1rem; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-    .stat { border-radius: 12px; padding: .6rem .8rem; background: #eef0ff; }
-    .stat b { display: block; font-size: 1.3rem; }
-    .stat span { font-size: .75rem; opacity: .7; }
-
-    .drop { display: block; border: 2px dashed #b9bdf0; border-radius: 12px; padding: 1.2rem; text-align: center; cursor: pointer; transition: background .15s, transform .15s; }
-    .drop:hover, .drop.over { background: #eef0ff; transform: scale(1.01); }
-    .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .docs { list-style: none; margin: .8rem 0 0; padding: 0; font-size: .85rem; }
-    .docs li { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem 0; border-top: 1px solid #e3e5f1; }
-    .docs li span:first-child { overflow-wrap: anywhere; }
-    .muted { opacity: .65; font-size: .85rem; }
-
-    .row { display: flex; gap: .5rem; }
-    .bar { display: grid; grid-template-columns: 4.5rem 1fr 2rem; align-items: center; gap: .4rem; font-size: .8rem; margin-top: .3rem; }
-    .bar i { display: block; height: .6rem; border-radius: 6px; background: linear-gradient(90deg, #4f46e5, #db2777); transition: width .5s; }
-
-    .chat { display: flex; flex-direction: column; height: calc(100vh - 130px); min-height: 480px; }
-    .tabs { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; gap: .5rem; flex-wrap: wrap; }
-    .switch { display: flex; align-items: center; gap: .4rem; font-size: .85rem; cursor: pointer; }
-    .ghost { background: transparent; color: inherit; border: 1px solid #d5d8e8; padding: .35rem .7rem; font-size: .8rem; }
-    #log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .8rem; padding: .3rem; }
-    .msg { max-width: 85%; padding: .7rem .9rem; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise .25s ease; }
-    .user { align-self: flex-end; background: #4f46e5; color: #fff; border-bottom-right-radius: 4px; }
-    .bot { align-self: flex-start; background: #f0f1fa; border-bottom-left-radius: 4px; }
-    .error { background: #fee2e2; color: #991b1b; }
-    .cite { padding: 0 .4rem; margin: 0 .1rem; border-radius: 6px; font-size: .75rem; vertical-align: super; }
-    .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
-    .tag { font-size: .72rem; padding: .15rem .5rem; border-radius: 99px; border: 1px solid #c7caf0; }
-    details { margin-top: .4rem; font-size: .85rem; border: 1px solid #d5d8e8; border-radius: 10px; padding: .4rem .6rem; background: #fff; }
-    summary { cursor: pointer; }
-    .copy { margin-top: .5rem; }
-    .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0; }
-    .typing { display: inline-flex; gap: .3rem; }
-    .typing i { width: .5rem; height: .5rem; border-radius: 50%; background: #7c3aed; animation: blink 1s infinite; }
-    .typing i:nth-child(2) { animation-delay: .15s; }
-    .typing i:nth-child(3) { animation-delay: .3s; }
-    #toast { position: fixed; right: 1rem; bottom: 1rem; max-width: 22rem; padding: .7rem 1rem; border-radius: 12px; background: #1d2033; color: #fff; opacity: 0; pointer-events: none; transition: opacity .2s; }
-    #toast.show { opacity: 1; }
-    @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-    @keyframes blink { 50% { opacity: .2; } }
-
-    @media (max-width: 800px) {
-      main { grid-template-columns: 1fr; }
-      .chat { height: 70vh; order: -1; }
-    }
-    @media (prefers-color-scheme: dark) {
-      body { background: #0f1120; color: #e7e8f5; }
-      .card, details, input[type="text"] { background: #181b30; border-color: #2c3050; }
-      .stat, .bot, .drop:hover, .drop.over { background: #232744; }
-      .docs li, .ghost { border-color: #2c3050; }
-      .error { background: #4c1d24; color: #fecaca; }
-    }
-    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-  </style>
+  <meta name="description" content="Ask questions about your PDF documents and get answers with page citations.">
+  <title>RAG Chatbot</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a1a1a'/%3E%3Cpath d='M9 10h14M9 16h14M9 22h8' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="ui.js"></script>
 </head>
 <body>
-  <header>
-    <h1>PDF RAG Chatbot</h1>
-    <p>বাংলা বা English এ আপনার PDF কে প্রশ্ন করুন। উত্তরের সাথে পেজ নম্বর পাবেন।</p>
-  </header>
+  <aside id="sidebar" aria-label="Sidebar">
+    <button class="item" id="newChat" type="button">
+      <svg viewBox="0 0 24 24"><path d="M12 20h8M4 20l1-4L16 5l3 3L8 19z"/></svg><span>New chat</span>
+    </button>
 
-  <main>
-    <aside>
-      <section class="card">
-        <div class="stats">
-          <div class="stat"><b id="statDocs">0</b><span>Documents</span></div>
-          <div class="stat"><b id="statPages">0</b><span>Pages</span></div>
-          <div class="stat"><b id="statAsked">0</b><span>Questions</span></div>
-          <div class="stat"><b id="statTime">0 s</b><span>Last reply</span></div>
-        </div>
-      </section>
-
-      <section class="card">
+    <section class="group">
+      <header>
         <h2>Documents</h2>
-        <label class="drop" id="drop">
-          <input type="file" id="file" accept="application/pdf" multiple>
-          <span id="dropText">📄 Drop PDF here or click to choose</span>
-        </label>
-        <ul class="docs" id="docs"></ul>
-      </section>
-
-      <section class="card">
-        <h2>Word counter</h2>
-        <form id="count" class="row">
-          <input type="text" id="phrase" placeholder="Word or phrase" required maxlength="100">
-          <button>Count</button>
-        </form>
-        <div id="counts"></div>
-      </section>
-    </aside>
-
-    <section class="card chat">
-      <div class="tabs">
-        <label class="switch"><input type="checkbox" id="agent"> 🤖 Agent mode (chooses its own tools)</label>
-        <button type="button" class="ghost" id="clear">Clear chat</button>
-      </div>
-      <div id="log" aria-live="polite"></div>
-      <div class="chips" id="chips"></div>
-      <form id="ask" class="row">
-        <input type="text" id="question" placeholder="Ask about your documents" required maxlength="1000" autocomplete="off">
-        <button id="send">Send</button>
-      </form>
+        <button class="icon attach" type="button" aria-label="Upload PDF" title="Upload PDF"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </header>
+      <div id="documents"></div>
     </section>
+
+    <section class="group">
+      <header><h2>Word count</h2></header>
+      <form id="countForm">
+        <input class="field" id="phrase" placeholder="Word or phrase, then Enter" aria-label="Word or phrase to count" maxlength="100" required autocomplete="off">
+      </form>
+      <div id="counts" aria-live="polite"></div>
+    </section>
+
+    <section class="group" id="chatGroup">
+      <header><h2>Chats</h2></header>
+      <div id="chats"></div>
+    </section>
+  </aside>
+
+  <main id="main">
+    <header id="topbar">
+      <button class="icon" id="menu" type="button" aria-label="Open sidebar"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <h1>RAG Chatbot</h1>
+      <button class="icon" id="theme" type="button" aria-label="Switch between light and dark" title="Light or dark"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+      <button class="icon" id="settings" type="button" aria-label="Settings" title="Settings" hidden><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    </header>
+
+    <div id="scroll">
+      <div class="column" id="empty">
+        <h2>What would you like to know?</h2>
+        <p class="quiet" id="intro"></p>
+        <div id="starters"></div>
+      </div>
+      <div class="column" id="thread" aria-live="polite" hidden></div>
+    </div>
+
+    <div class="column" id="composer">
+      <form id="ask">
+        <textarea id="question" rows="1" maxlength="1000" placeholder="Ask about your documents" aria-label="Your question"></textarea>
+        <div class="tools">
+          <button class="icon attach" type="button" aria-label="Attach PDF" title="Attach PDF"><svg viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.500-8.500a3.400 3.400 0 0 1 4.800 4.800L10 17a1.700 1.700 0 0 1-2.400-2.400l7.400-7.400"/></svg></button>
+          <button id="agent" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Agent</button>
+          <button class="solid" id="send" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </div>
+      </form>
+      <p class="quiet">Answers can contain mistakes. Check the cited pages.</p>
+    </div>
   </main>
-  <div id="toast" role="status"></div>
 
-  <script>
-    const $ = id => document.getElementById(id);
-    const SUGGESTIONS = [
-      "Summarise the main points",
-      "What are the important dates or deadlines?",
-      "এই ডকুমেন্টের মূল বিষয় কী?"
-    ];
-    let asked = 0;
+  <aside id="panel" aria-label="Sources" hidden>
+    <header>
+      <h2>Sources</h2>
+      <button class="icon" id="closePanel" type="button" aria-label="Close sources"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div id="sources"></div>
+  </aside>
 
-    // Keeps visitors of a public demo apart; lasts until the tab is closed.
-    let sessionId = sessionStorage.getItem("sessionId");
-    if (!sessionId) {
-      sessionId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
-        b => b.toString(16).padStart(2, "0")).join("");
-      sessionStorage.setItem("sessionId", sessionId);
-    }
+  <dialog id="keyDialog" aria-labelledby="keyTitle">
+    <form method="dialog" id="keyForm">
+      <h2 id="keyTitle">Settings</h2>
+      <label>Groq API key
+        <input class="field" id="key" type="password" autocomplete="off" placeholder="Paste your key">
+      </label>
+      <p class="quiet">A key turns on written answers and agent mode. Your question, this chat and the matching passages are then sent to Groq. The key is kept in memory only and is gone when you reload the page.</p>
+      <div class="end">
+        <button class="outline" type="button" id="cancelKey">Cancel</button>
+        <button class="solid">Save</button>
+      </div>
+    </form>
+  </dialog>
 
-    function el(tag, className, ...children) {
-      const node = document.createElement(tag);
-      if (className) node.className = className;
-      node.append(...children);
-      return node;
-    }
-
-    let toastTimer;
-    function toast(text) {
-      $("toast").textContent = text;
-      $("toast").classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4000);
-    }
-
-    async function call(url, options = {}) {
-      options.headers = { ...options.headers, "X-Session-Id": sessionId };
-      const res = await fetch(url, options);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`);
-      return data;
-    }
-
-    const post = (url, body) => call(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
-
-    async function refreshDocs() {
-      const { documents } = await call("/documents");
-      $("statDocs").textContent = documents.length;
-      $("statPages").textContent = documents.reduce((sum, d) => sum + (d.pages || 0), 0);
-      $("docs").replaceChildren(...documents.map(d =>
-        el("li", "", el("span", "", d.source), el("span", "muted", d.pages ? `${d.pages} pages` : "upload again"))));
-      if (!documents.length) $("docs").append(el("li", "muted", "No documents yet"));
-    }
-
-    async function upload(files) {
-      for (const file of files) {
-        $("dropText").textContent = `⏳ Indexing ${file.name}...`;
-        const body = new FormData();
-        body.append("file", file);
-        try {
-          const data = await call("/upload", { method: "POST", body });
-          toast(`✅ ${data.file} indexed (${data.chunks} chunks)`);
-          await refreshDocs();
-        } catch (err) {
-          toast(`${file.name}: ${err.message}`);
-        }
-      }
-      $("dropText").textContent = "📄 Drop PDF here or click to choose";
-      $("file").value = "";
-    }
-
-    $("file").onchange = e => upload([...e.target.files]);
-    for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
-      $("drop").addEventListener(type, e => {
-        e.preventDefault();
-        $("drop").classList.toggle("over", type === "dragenter" || type === "dragover");
-        if (type === "drop") upload([...e.dataTransfer.files]);
-      });
-    }
-
-    function add(node) {
-      $("log").append(node);
-      $("log").scrollTop = $("log").scrollHeight;
-      return node;
-    }
-
-    function welcome() {
-      add(el("div", "msg bot", "👋 Upload a PDF, then ask me anything about it."));
-    }
-
-    // Turns [1] or 【1】 into buttons that open the matching source.
-    function answerNodes(text, boxes) {
-      return text.split(/(\[\d+\]|【\d+】)/).map((part, i) => {
-        const box = i % 2 ? boxes[Number(part.slice(1, -1)) - 1] : null;
-        if (!box) return part;
-        const button = el("button", "cite", part.slice(1, -1));
-        button.type = "button";
-        button.onclick = () => {
-          box.open = true;
-          box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        };
-        return button;
-      });
-    }
-
-    function showAnswer(bubble, data, seconds) {
-      const boxes = data.sources.map((s, i) => el("details", "",
-        el("summary", "", `[${i + 1}] ${s.source}, page ${s.page} · match ${Math.round(s.score * 100)}%`),
-        s.text));
-      const tags = el("div", "tags");
-      for (const step of data.steps || []) tags.append(el("span", "tag", `🔧 ${step.tool}: ${step.input}`));
-      tags.append(el("span", "tag", `⏱ ${seconds} s`));
-      if (data.tokens) tags.append(el("span", "tag", `${data.tokens} tokens`));
-      const copy = el("button", "ghost copy", "Copy answer");
-      copy.type = "button";
-      copy.onclick = () => navigator.clipboard.writeText(data.answer).then(() => toast("Copied"));
-      bubble.replaceChildren(...answerNodes(data.answer, boxes), tags, ...boxes, copy);
-    }
-
-    async function ask(question) {
-      if ($("send").disabled) return;
-      $("send").disabled = true;
-      add(el("div", "msg user", question));
-      const bubble = add(el("div", "msg bot", el("span", "typing", el("i"), el("i"), el("i"))));
-      const start = performance.now();
-      try {
-        const data = await post($("agent").checked ? "/agent" : "/ask", { question });
-        const seconds = ((performance.now() - start) / 1000).toFixed(1);
-        showAnswer(bubble, data, seconds);
-        $("statAsked").textContent = ++asked;
-        $("statTime").textContent = `${seconds} s`;
-      } catch (err) {
-        bubble.classList.add("error");
-        bubble.textContent = err.message;
-      }
-      $("send").disabled = false;
-      bubble.scrollIntoView({ block: "nearest" });
-    }
-
-    $("ask").onsubmit = e => {
-      e.preventDefault();
-      if ($("send").disabled) return;
-      const question = $("question").value.trim();
-      if (!question) return;
-      $("question").value = "";
-      ask(question);
-    };
-
-    for (const text of SUGGESTIONS) {
-      const chip = el("button", "ghost", text);
-      chip.type = "button";
-      chip.onclick = () => ask(text);
-      $("chips").append(chip);
-    }
-
-    $("clear").onclick = () => {
-      $("log").replaceChildren();
-      welcome();
-    };
-
-    $("count").onsubmit = async e => {
-      e.preventDefault();
-      const phrase = $("phrase").value;
-      try {
-        const data = await post("/count", { phrase });
-        const blocks = data.files.map(f => {
-          const most = Math.max(...f.pages.map(p => p.count), 1);
-          return el("div", "",
-            el("p", "muted", `${f.source}: ${f.total} time(s)`),
-            ...f.pages.map(p => {
-              const fill = el("i");
-              fill.style.width = `${(p.count / most) * 100}%`;
-              return el("div", "bar", el("span", "", `Page ${p.page}`), el("span", "", fill), el("span", "", String(p.count)));
-            }));
-        });
-        for (const name of data.missing) blocks.push(el("p", "muted", `${name}: upload again to count it`));
-        $("counts").replaceChildren(...blocks);
-        if (!blocks.length) $("counts").append(el("p", "muted", "No documents are indexed yet."));
-      } catch (err) {
-        toast(err.message);
-      }
-    };
-
-    welcome();
-    refreshDocs().catch(err => toast(err.message));
-  </script>
+  <input id="file" type="file" accept="application/pdf" multiple hidden aria-label="PDF files">
+  <div id="shade" hidden></div>
+  <div id="dropzone" hidden>Drop PDF files to add them</div>
+  <div id="toast" role="status" hidden></div>
 </body>
 </html>

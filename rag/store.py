@@ -114,11 +114,19 @@ def list_documents(session: str = "") -> list[dict]:
     for path in sorted((PAGES_DIR / session).glob("*.json")):
         doc = json.loads(path.read_text(encoding="utf-8"))
         known.add(path.stem)
-        documents.append({"source": doc["source"], "pages": len(doc["pages"])})
+        documents.append({"id": path.stem, "source": doc["source"], "pages": len(doc["pages"])})
     stored = _collection(session).get(include=["metadatas"])
     older = {
-        meta["source"]
+        chunk_id.split("-")[0]: meta["source"]
         for chunk_id, meta in zip(stored["ids"], stored["metadatas"])
         if chunk_id.split("-")[0] not in known
     }
-    return documents + [{"source": name, "pages": None} for name in sorted(older)]
+    return documents + [{"id": i, "source": name, "pages": None} for i, name in older.items()]
+
+
+def remove_document(doc_id: str, session: str = "") -> None:
+    collection = _collection(session)
+    ids = [i for i in collection.get(include=[])["ids"] if i.split("-")[0] == doc_id]
+    if ids:
+        collection.delete(ids=ids)
+    (PAGES_DIR / session / f"{doc_id}.json").unlink(missing_ok=True)

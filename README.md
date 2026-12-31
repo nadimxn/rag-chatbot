@@ -2,6 +2,12 @@
 
 Upload PDF files and ask questions about them in Bangla or English. Answers come with page citations.
 
+**Live demo:** https://nadimxn.github.io/rag-chatbot/
+
+The demo runs entirely in your browser (`docs/index.html`) with the smaller `multilingual-e5-small`
+model, so it needs no server. It offers search, citations and word counting, plus written answers if you
+paste your own Groq key. Agent mode and the larger model need the Python app below.
+
 ## Features
 
 * Semantic search with `multilingual-e5-large` embeddings and Chroma

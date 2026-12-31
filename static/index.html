@@ -8,6 +8,9 @@
     body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
     form { display: flex; gap: .5rem; margin-bottom: 1rem; }
     input { flex: 1; padding: .5rem; }
+    input[type="checkbox"] { flex: none; }
+    label { align-self: center; }
+    #trace { color: #666; font-size: .9rem; }
     #answer, #counts { white-space: pre-wrap; }
     details { margin: .5rem 0; }
   </style>
@@ -20,6 +23,7 @@
   </form>
   <form id="ask">
     <input id="question" placeholder="Ask about your documents" required maxlength="1000">
+    <label><input type="checkbox" id="agent"> Agent</label>
     <button>Ask</button>
   </form>
   <form id="count">
@@ -29,6 +33,7 @@
   <p id="status"></p>
   <p id="counts"></p>
   <p id="answer"></p>
+  <p id="trace"></p>
   <div id="sources"></div>
   <script>
     const $ = id => document.getElementById(id);
@@ -80,13 +85,16 @@
 
     $("ask").onsubmit = async e => {
       e.preventDefault();
-      const data = await call("/ask", {
+      const data = await call($("agent").checked ? "/agent" : "/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: $("question").value })
       });
       if (!data) return;
       $("answer").textContent = data.answer;
+      $("trace").textContent = data.steps
+        ? `Tools: ${data.steps.map(s => `${s.tool}("${s.input}")`).join(", ") || "none"} | ${data.latency_ms} ms | ${data.tokens} tokens`
+        : "";
       $("sources").replaceChildren(...data.sources.map((s, i) => {
         const box = document.createElement("details");
         const title = document.createElement("summary");

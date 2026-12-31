@@ -1,5 +1,6 @@
 import os
 import re
+import time
 from typing import Annotated
 
 from dotenv import load_dotenv
@@ -7,7 +8,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from rag import counting, llm, store
+from rag import agent, counting, llm, monitoring, store
 
 load_dotenv()
 app = FastAPI(title="RAG chatbot")
@@ -60,6 +61,27 @@ def ask(body: Question, session: Session):
     except Exception as error:
         raise HTTPException(502, f"LLM request failed: {type(error).__name__}")
     return {"answer": reply, "sources": passages}
+
+
+@app.post("/agent")
+def run_agent(body: Question, session: Session):
+    if not llm.configured():
+        raise HTTPException(400, "Agent mode needs an LLM (see .env.example)")
+    start = time.perf_counter()
+    try:
+        result = agent.run(
+            body.question,
+            llm.chat,
+            lambda query: store.search(query, session=session),
+            lambda phrase: store.count_word(phrase, session),
+        )
+    except Exception as error:
+        monitoring.record(mode="agent", ok=False, latency_ms=round((time.perf_counter() - start) * 1000))
+        raise HTTPException(502, f"LLM request failed: {type(error).__name__}")
+    latency = round((time.perf_counter() - start) * 1000)
+    tools = [step["tool"] for step in result["steps"]]
+    monitoring.record(mode="agent", ok=True, latency_ms=latency, tokens=result["tokens"], tools=tools)
+    return {**result, "latency_ms": latency}
 
 
 @app.post("/count")

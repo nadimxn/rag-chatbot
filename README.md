@@ -11,7 +11,18 @@ Ask questions about your PDF files and get answers with page citations.
 ```
 PDF -> pypdf -> chunks -> multilingual embeddings -> Chroma
 question -> embedding -> top 4 chunks -> LLM -> answer + sources
+agent mode: question -> LLM picks tools (search_documents, count_phrase) -> answer + tool trace
 ```
+
+## Features
+
+- Bangla and English questions over PDF files, with page citations
+- Tool-calling agent, written without an agent framework, bounded to 4 tool rounds
+- Exact word and phrase counting, which retrieval alone cannot do reliably
+- Request log with latency, token use and tools called (no question or document text):
+  `uv run python -m rag.monitoring`
+- Retries when the LLM API is rate limited
+- Unit tests and a Docker smoke test in GitHub Actions
 
 ## Demo
 
@@ -63,6 +74,12 @@ Open http://127.0.0.1:8000. Without LLM settings in `.env`, the app shows the re
 uv run python -m unittest discover -s tests -t .
 uv run python evaluate.py questions.json
 ```
+
+## Agent evaluation
+
+`uv run python evaluate_agent.py` asks 6 questions (English and Bangla) about the sample handbook.
+With `openai/gpt-oss-20b` on Groq it chose the expected tool 6/6 times and the answer contained the
+expected value 6/6 times. This is a small smoke test, not a measure of general accuracy.
 
 ## Embedding model comparison
 
